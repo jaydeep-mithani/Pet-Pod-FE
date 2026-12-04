@@ -70,10 +70,13 @@ export default function SettingsAccountPage() {
           : "Password set. You can now sign in with email too.",
       );
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      // 403 = wrong current password; 401 = the session itself expired.
+      if (err instanceof ApiError && err.status === 403) {
         form.setError("currentPassword", {
           message: "Current password is incorrect",
         });
+      } else if (err instanceof ApiError && err.status === 401) {
+        toast.error("Your session expired. Please sign in again.");
       } else {
         toast.error(
           err instanceof ApiError
@@ -131,11 +134,13 @@ export default function SettingsAccountPage() {
     } catch (err) {
       setConfirmOpen(false);
       toast.error(
-        err instanceof ApiError && err.status === 401
+        err instanceof ApiError && err.status === 403
           ? "That password is incorrect."
-          : err instanceof ApiError
-            ? err.message
-            : "Couldn't delete your account.",
+          : err instanceof ApiError && err.status === 401
+            ? "Your session expired. Please sign in again."
+            : err instanceof ApiError
+              ? err.message
+              : "Couldn't delete your account.",
       );
     } finally {
       setDeleting(false);
