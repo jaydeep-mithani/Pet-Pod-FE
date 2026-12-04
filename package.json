@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit",
+    "ci": "npm run lint && npm test && npm run build",
     "format": "prettier --write .",
     "prepare": "husky"
   },
