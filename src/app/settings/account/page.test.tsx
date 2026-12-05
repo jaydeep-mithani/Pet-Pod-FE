@@ -24,7 +24,7 @@ jest.mock("@/lib/services/auth.service", () => ({
   authService: { changePassword: jest.fn(), logoutAll: jest.fn() },
 }));
 jest.mock("@/lib/services/users.service", () => ({
-  usersService: { deleteMe: jest.fn() },
+  usersService: { deleteMe: jest.fn(), updateMe: jest.fn() },
 }));
 
 const STRONG = "Correct-Horse-42!";
@@ -42,6 +42,7 @@ const baseUser: User = {
   createdAt: "2026-01-01T00:00:00.000Z",
   hasPassword: true,
   googleLinked: false,
+  messageEmails: true,
 };
 
 function setup(overrides: Partial<User> = {}) {
@@ -156,6 +157,63 @@ describe("Settings › Account › password", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Password set. You can now sign in with email too.",
     );
+  });
+});
+
+describe("Settings › Account › notifications", () => {
+  const toggle = () =>
+    screen.getByRole("switch", { name: "Email me about new messages" });
+
+  it("turns message emails off and refreshes the user", async () => {
+    const user = setup();
+    let resolve!: (u: User) => void;
+    jest
+      .mocked(usersService.updateMe)
+      .mockReturnValue(new Promise((r) => (resolve = r)));
+
+    expect(toggle()).toBeChecked();
+    await user.click(toggle());
+
+    // Shows the new value and blocks double-clicks while saving.
+    expect(toggle()).not.toBeChecked();
+    expect(toggle()).toBeDisabled();
+    expect(usersService.updateMe).toHaveBeenCalledWith({
+      messageEmails: false,
+    });
+
+    resolve({ ...baseUser, messageEmails: false });
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Message emails turned off."),
+    );
+    expect(mockAuth.refresh).toHaveBeenCalled();
+    expect(toggle()).toBeEnabled();
+  });
+
+  it("falls back to the saved value when saving fails", async () => {
+    const user = setup();
+    jest
+      .mocked(usersService.updateMe)
+      .mockRejectedValue(new ApiError(500, "Server error"));
+
+    await user.click(toggle());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Server error"),
+    );
+    expect(toggle()).toBeChecked();
+    expect(mockAuth.refresh).not.toHaveBeenCalled();
+  });
+
+  it("tells unverified users they need to verify first", () => {
+    setup({ emailVerified: false, messageEmails: true });
+    expect(toggle()).toHaveAccessibleDescription(
+      "Verify your email to get these.",
+    );
+  });
+
+  it("hides the setting when the API doesn't support it yet", () => {
+    setup({ messageEmails: undefined });
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 });
 
