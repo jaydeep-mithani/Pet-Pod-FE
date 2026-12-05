@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/utils";
+
+const noopSubscribe = () => () => {};
+
+/** False during SSR and hydration, true once running in the browser. */
+function useIsClient() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}
 
 interface ModalProps {
   open: boolean;
@@ -36,6 +48,7 @@ const Modal: React.FC<ModalProps> = ({
   const fallbackLabelId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const isClient = useIsClient();
 
   // Lock body scroll while open + restore on close.
   useEffect(() => {
@@ -69,11 +82,17 @@ const Modal: React.FC<ModalProps> = ({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, closeOnEscape, onClose]);
 
-  return (
+  if (!isClient) return null;
+
+  // Portaled to <body>: an ancestor with a transform or backdrop-filter (the
+  // chat header, animated sections) would otherwise become the containing
+  // block for `fixed` and squeeze the dialog into it. z-[60] clears the
+  // floating navbar (z-50).
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -113,7 +132,8 @@ const Modal: React.FC<ModalProps> = ({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 
