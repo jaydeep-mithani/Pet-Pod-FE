@@ -68,6 +68,8 @@ export interface User {
   // Email me about chat messages that reach none of my devices. Optional:
   // APIs deployed before the setting existed don't send it.
   messageEmails?: boolean;
+  // ADMIN unlocks /admin/reports. Optional for APIs that predate roles.
+  role?: "USER" | "ADMIN";
 }
 
 export interface AuthUserSummary {
@@ -100,6 +102,10 @@ export interface Conversation {
   pet: ConversationPetSummary;
   owner: UserMini;
   adopter: UserMini;
+  // Only on GET /conversations/:id. False when the other person blocked
+  // you, you blocked them, or their account is gone; absent on older APIs.
+  canMessage?: boolean;
+  blockedByMe?: boolean;
 }
 
 export interface ConversationListItem extends Conversation {

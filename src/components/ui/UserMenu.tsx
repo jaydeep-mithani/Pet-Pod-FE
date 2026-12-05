@@ -8,6 +8,7 @@ import {
   LogOut,
   PawPrint,
   Settings,
+  ShieldAlert,
   UserCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -123,6 +124,17 @@ const UserMenu: React.FC<UserMenuProps> = ({ variant = "light" }) => {
               <span>{item.label}</span>
             </Link>
           ))}
+          {user.role === "ADMIN" && (
+            <Link
+              href={ROUTES.adminReports}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-pink-50 hover:text-pink-700"
+              role="menuitem"
+            >
+              <ShieldAlert className="h-4 w-4" aria-hidden />
+              <span>Reports</span>
+            </Link>
+          )}
           <div className={cn("my-1 h-px", MENU_DIVIDER[vibe])} aria-hidden />
           <button
             type="button"

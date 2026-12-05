@@ -7,10 +7,12 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check, CheckCheck, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button, UserAvatar } from "@/components";
+import ChatSafetyMenu from "@/components/sections/ChatSafetyMenu";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChat } from "@/lib/chat/ChatProvider";
 import { useRequireAuth } from "@/lib/auth/useRequireAuth";
 import { conversationsService } from "@/lib/services/conversations.service";
+import { usersService } from "@/lib/services/users.service";
 import { ApiError } from "@/lib/api/errors";
 import { ROUTES } from "@/lib/routes";
 import { useMotionVibe, type MotionVibe } from "@/lib/motion";
@@ -190,6 +192,27 @@ export default function ConversationDetailPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
+  // Re-read canMessage / blockedByMe after a block, an unblock, or a send
+  // the server refused.
+  const reloadConversation = useCallback(async () => {
+    try {
+      setConv(await conversationsService.getById(conversationId));
+    } catch {
+      // Keep what we have; the next send will surface the error.
+    }
+  }, [conversationId]);
+
+  const handleUnblock = async () => {
+    if (!otherUser) return;
+    try {
+      await usersService.unblock(otherUser.id);
+      toast.success(`You unblocked ${firstName(otherUser)}.`);
+      await reloadConversation();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Couldn't unblock.");
+    }
+  };
+
   const loadMore = useCallback(async () => {
     if (!nextBefore || loadingMore) return;
     setLoadingMore(true);
@@ -255,6 +278,11 @@ export default function ConversationDetailPage() {
       const message =
         err instanceof ApiError ? err.message : "Couldn't send message.";
       toast.error(message);
+      // Blocked or the account went away since the page loaded: swap the
+      // composer for the read-only notice.
+      if (err instanceof ApiError && err.status === 403) {
+        void reloadConversation();
+      }
     } finally {
       setSending(false);
     }
@@ -378,6 +406,15 @@ export default function ConversationDetailPage() {
               </Link>
             </p>
           </div>
+          {/* Older APIs don't send canMessage and have no block endpoints. */}
+          {otherUser && conv.canMessage !== undefined && (
+            <ChatSafetyMenu
+              conversationId={conv.id}
+              other={otherUser}
+              blockedByMe={!!conv.blockedByMe}
+              onBlockChange={() => void reloadConversation()}
+            />
+          )}
         </div>
       </header>
 
@@ -498,43 +535,70 @@ export default function ConversationDetailPage() {
         </div>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="shrink-0 border-t border-gray-200 bg-white"
-      >
-        <div className="mx-auto flex max-w-3xl items-end gap-2 px-4 py-3 sm:px-6">
-          <textarea
-            value={draft}
-            onChange={handleDraftChange}
-            onBlur={sendTypingStop}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void handleSubmit(e);
-              }
-            }}
-            placeholder="Write a message…"
-            rows={1}
-            maxLength={2000}
-            disabled={sending}
-            className={cn(
-              "flex-1 resize-none rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none",
-              FIELD_CHROME[vibe].focus,
-              FIELD_CHROME[vibe].hover,
-            )}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            disabled={sending || draft.trim().length === 0}
-            icon={<Send className="h-4 w-4" />}
-            iconPosition="right"
+      {conv.canMessage === false ? (
+        <div className="shrink-0 border-t border-gray-200 bg-white">
+          <div
+            role="status"
+            className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-4 text-center text-sm text-gray-600 sm:px-6"
           >
-            Send
-          </Button>
+            {conv.blockedByMe && otherUser ? (
+              <>
+                <span>
+                  You blocked {firstName(otherUser)}. Neither of you can send
+                  messages here.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleUnblock()}
+                  className="font-semibold text-pink-600 hover:text-pink-700"
+                >
+                  Unblock
+                </button>
+              </>
+            ) : (
+              <span>You can&apos;t reply to this conversation.</span>
+            )}
+          </div>
         </div>
-      </form>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="shrink-0 border-t border-gray-200 bg-white"
+        >
+          <div className="mx-auto flex max-w-3xl items-end gap-2 px-4 py-3 sm:px-6">
+            <textarea
+              value={draft}
+              onChange={handleDraftChange}
+              onBlur={sendTypingStop}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleSubmit(e);
+                }
+              }}
+              placeholder="Write a message…"
+              rows={1}
+              maxLength={2000}
+              disabled={sending}
+              className={cn(
+                "flex-1 resize-none rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none",
+                FIELD_CHROME[vibe].focus,
+                FIELD_CHROME[vibe].hover,
+              )}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={sending || draft.trim().length === 0}
+              icon={<Send className="h-4 w-4" />}
+              iconPosition="right"
+            >
+              Send
+            </Button>
+          </div>
+        </form>
+      )}
     </main>
   );
 }

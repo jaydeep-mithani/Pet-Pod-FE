@@ -24,7 +24,12 @@ jest.mock("@/lib/services/auth.service", () => ({
   authService: { changePassword: jest.fn(), logoutAll: jest.fn() },
 }));
 jest.mock("@/lib/services/users.service", () => ({
-  usersService: { deleteMe: jest.fn(), updateMe: jest.fn() },
+  usersService: {
+    deleteMe: jest.fn(),
+    updateMe: jest.fn(),
+    listBlocks: jest.fn().mockResolvedValue([]),
+    unblock: jest.fn(),
+  },
 }));
 
 const STRONG = "Correct-Horse-42!";

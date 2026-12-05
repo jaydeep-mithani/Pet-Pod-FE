@@ -1,5 +1,5 @@
 import { api } from "@/lib/api/client";
-import type { User } from "@/types";
+import type { User, UserMini } from "@/types";
 
 export interface UpdateMeInput {
   name?: string;
@@ -23,9 +23,19 @@ export interface PublicUser {
   createdAt: string;
 }
 
+export interface BlockedUser {
+  createdAt: string;
+  blocked: UserMini;
+}
+
 export const usersService = {
   updateMe: (input: UpdateMeInput) => api.patch<User>("/users/me", input),
   getPublic: (id: string) => api.get<PublicUser>(`/users/${id}`),
+
+  /** Block someone: no new conversations or messages either way. */
+  block: (id: string) => api.post<{ blocked: true }>(`/users/${id}/block`),
+  unblock: (id: string) => api.delete<{ blocked: false }>(`/users/${id}/block`),
+  listBlocks: () => api.get<BlockedUser[]>("/users/me/blocks"),
 
   /**
    * Anonymize-delete the current account. Accounts with a password must

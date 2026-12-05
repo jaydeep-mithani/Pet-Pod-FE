@@ -13,6 +13,7 @@ import PasswordStrength from "@/components/ui/PasswordStrength";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Toggle from "@/components/ui/Toggle";
 import SettingsSection from "../SettingsSection";
+import BlockedPeople from "./BlockedPeople";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { authService } from "@/lib/services/auth.service";
 import { usersService } from "@/lib/services/users.service";
@@ -357,6 +358,8 @@ export default function SettingsAccountPage() {
           </span>
         </div>
       </SettingsSection>
+
+      <BlockedPeople />
 
       <SettingsSection
         title="Sessions"
