@@ -2,7 +2,7 @@ export type PetSpecies = "DOG" | "CAT" | "RABBIT" | "BIRD" | "SMALL" | "OTHER";
 
 export type PetSize = "SMALL" | "MEDIUM" | "LARGE";
 
-export type PetStatus = "AVAILABLE" | "PENDING" | "ADOPTED";
+export type PetStatus = "AVAILABLE" | "PENDING" | "ADOPTED" | "REMOVED";
 
 export interface Photo {
   id: string;
@@ -36,6 +36,12 @@ export interface PetListItem {
   photos: Photo[];
 }
 
+/** A page of GET /pets. `nextCursor` is null on the last page. */
+export interface PetPage {
+  items: PetListItem[];
+  nextCursor: string | null;
+}
+
 export interface PetDetail extends PetListItem {
   story: string | null;
   reasonForRehoming: string | null;
@@ -55,6 +61,15 @@ export interface User {
   country: string | null;
   emailVerified: boolean;
   createdAt: string;
+  // Credential flags for the settings page. hasPassword=false means a
+  // Google-only account (sets a first password instead of changing one).
+  hasPassword: boolean;
+  googleLinked: boolean;
+  // Email me about chat messages that reach none of my devices. Optional:
+  // APIs deployed before the setting existed don't send it.
+  messageEmails?: boolean;
+  // ADMIN unlocks /admin/reports. Optional for APIs that predate roles.
+  role?: "USER" | "ADMIN";
 }
 
 export interface AuthUserSummary {
@@ -87,6 +102,10 @@ export interface Conversation {
   pet: ConversationPetSummary;
   owner: UserMini;
   adopter: UserMini;
+  // Only on GET /conversations/:id. False when the other person blocked
+  // you, you blocked them, or their account is gone; absent on older APIs.
+  canMessage?: boolean;
+  blockedByMe?: boolean;
 }
 
 export interface ConversationListItem extends Conversation {

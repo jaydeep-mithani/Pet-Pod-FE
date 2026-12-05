@@ -49,7 +49,7 @@ function LoginPageContent() {
   const { vibe } = useMotionVibe();
 
   const nextPath = params.get("next") ?? ROUTES.home;
-  const oauthError = params.get("error") === "oauth";
+  const oauthError = params.get("error");
   // Capture ?reset=1 synchronously via lazy state init so the banner
   // persists across the URL-cleanup effect below (which would otherwise
   // hide the banner on re-render).
@@ -63,10 +63,14 @@ function LoginPageContent() {
     }
   }, [status, user, router, nextPath]);
 
-  // Surface OAuth failures from the BE redirect (?error=oauth). One-shot —
-  // we don't want the toast to re-fire on every render.
+  // Surface Google sign-in failures from the BE redirect (?error=oauth or
+  // ?error=suspended). One-shot: the toast shouldn't re-fire on re-render.
   useEffect(() => {
-    if (oauthError) {
+    if (oauthError === "suspended") {
+      toast.error(
+        "This account has been suspended. Contact Pet Pod if you think this is a mistake.",
+      );
+    } else if (oauthError === "oauth") {
       toast.error("Couldn’t sign in with Google. Please try again.");
     }
   }, [oauthError]);
