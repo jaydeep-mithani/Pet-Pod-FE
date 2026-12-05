@@ -11,6 +11,7 @@ import { Button } from "@/components";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordStrength from "@/components/ui/PasswordStrength";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import Toggle from "@/components/ui/Toggle";
 import SettingsSection from "../SettingsSection";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { authService } from "@/lib/services/auth.service";
@@ -84,6 +85,33 @@ export default function SettingsAccountPage() {
             : "Couldn't update your password.",
         );
       }
+    }
+  };
+
+  // --- Notifications -------------------------------------------------------
+  // The value being saved, shown while the request is in flight.
+  const [savingMessageEmails, setSavingMessageEmails] = useState<
+    boolean | null
+  >(null);
+
+  const handleMessageEmails = async (next: boolean) => {
+    setSavingMessageEmails(next);
+    try {
+      await usersService.updateMe({ messageEmails: next });
+      await refresh();
+      toast.success(
+        next
+          ? "We'll email you about messages you miss."
+          : "Message emails turned off.",
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : "Couldn't save your notification setting.",
+      );
+    } finally {
+      setSavingMessageEmails(null);
     }
   };
 
@@ -196,6 +224,39 @@ export default function SettingsAccountPage() {
             : "You can change this address on the verification screen."}
         </p>
       </SettingsSection>
+
+      {user.messageEmails !== undefined && (
+        <SettingsSection
+          title="Notifications"
+          description="Emails we send about activity on your account."
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p
+                id="message-emails-label"
+                className="text-sm font-medium text-gray-900"
+              >
+                Email me about new messages
+              </p>
+              <p
+                id="message-emails-hint"
+                className="mt-0.5 text-xs text-gray-500"
+              >
+                {user.emailVerified
+                  ? "When a message hasn't reached any of your devices for a few minutes. At most one email per conversation until you read it."
+                  : "Verify your email to get these."}
+              </p>
+            </div>
+            <Toggle
+              checked={savingMessageEmails ?? user.messageEmails}
+              disabled={savingMessageEmails !== null}
+              onChange={(next) => void handleMessageEmails(next)}
+              labelledBy="message-emails-label"
+              describedBy="message-emails-hint"
+            />
+          </div>
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title={hasPassword ? "Password" : "Set a password"}

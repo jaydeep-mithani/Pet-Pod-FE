@@ -8,6 +8,7 @@ export interface UpdateMeInput {
   city?: string | null;
   region?: string | null;
   country?: string | null;
+  messageEmails?: boolean;
 }
 
 /** Public-facing user profile (no email). */

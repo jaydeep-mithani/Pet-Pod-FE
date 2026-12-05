@@ -65,6 +65,9 @@ export interface User {
   // Google-only account (sets a first password instead of changing one).
   hasPassword: boolean;
   googleLinked: boolean;
+  // Email me about chat messages that reach none of my devices. Optional:
+  // APIs deployed before the setting existed don't send it.
+  messageEmails?: boolean;
 }
 
 export interface AuthUserSummary {
