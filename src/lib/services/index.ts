@@ -57,13 +57,25 @@ function buildQuery(query: PetListQuery = {}): string {
   return qs ? `?${qs}` : "";
 }
 
+/**
+ * GET /pets used to return a bare array. Accept that too, so this frontend
+ * can deploy before or after the API in each environment: Vercel prerenders
+ * the home page at build time against whichever API is live. Remove once
+ * every environment's API (including production) returns a page.
+ */
+function toPetPage(res: PetPage | PetListItem[]): PetPage {
+  return Array.isArray(res) ? { items: res, nextCursor: null } : res;
+}
+
 export const petsService = {
   /** One page, newest first. Follow `nextCursor` for more. */
-  list: (query: PetListQuery = {}) =>
-    api.get<PetPage>(`/pets${buildQuery(query)}`),
+  list: async (query: PetListQuery = {}): Promise<PetPage> =>
+    toPetPage(
+      await api.get<PetPage | PetListItem[]>(`/pets${buildQuery(query)}`),
+    ),
 
   listFeatured: async (limit = 6): Promise<PetListItem[]> =>
-    (await api.get<PetPage>(`/pets?limit=${limit}`)).items,
+    (await petsService.list({ limit })).items,
 
   listMine: () => api.get<PetListItem[]>("/pets/mine"),
 
