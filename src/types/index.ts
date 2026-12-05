@@ -36,6 +36,12 @@ export interface PetListItem {
   photos: Photo[];
 }
 
+/** A page of GET /pets. `nextCursor` is null on the last page. */
+export interface PetPage {
+  items: PetListItem[];
+  nextCursor: string | null;
+}
+
 export interface PetDetail extends PetListItem {
   story: string | null;
   reasonForRehoming: string | null;

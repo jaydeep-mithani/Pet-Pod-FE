@@ -2,6 +2,8 @@ import { api } from "@/lib/api/client";
 import type {
   PetDetail,
   PetListItem,
+  PetPage,
+  PetSize,
   PetSpecies,
   PetStatus,
   Photo,
@@ -9,10 +11,13 @@ import type {
 
 export interface PetListQuery {
   species?: PetSpecies;
+  size?: PetSize;
   status?: PetStatus;
   city?: string;
   ownerId?: string;
   limit?: number;
+  /** `nextCursor` from the previous page, with the same filters. */
+  cursor?: string;
 }
 
 export interface PhotoInput {
@@ -42,19 +47,23 @@ export interface UpdatePetInput extends Partial<CreatePetInput> {
 function buildQuery(query: PetListQuery = {}): string {
   const params = new URLSearchParams();
   if (query.species) params.set("species", query.species);
+  if (query.size) params.set("size", query.size);
   if (query.status) params.set("status", query.status);
   if (query.city) params.set("city", query.city);
   if (query.ownerId) params.set("ownerId", query.ownerId);
   if (query.limit) params.set("limit", String(query.limit));
+  if (query.cursor) params.set("cursor", query.cursor);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
 
 export const petsService = {
+  /** One page, newest first. Follow `nextCursor` for more. */
   list: (query: PetListQuery = {}) =>
-    api.get<PetListItem[]>(`/pets${buildQuery(query)}`),
+    api.get<PetPage>(`/pets${buildQuery(query)}`),
 
-  listFeatured: (limit = 6) => api.get<PetListItem[]>(`/pets?limit=${limit}`),
+  listFeatured: async (limit = 6): Promise<PetListItem[]> =>
+    (await api.get<PetPage>(`/pets?limit=${limit}`)).items,
 
   listMine: () => api.get<PetListItem[]>("/pets/mine"),
 

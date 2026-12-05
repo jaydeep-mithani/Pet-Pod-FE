@@ -65,7 +65,7 @@ export default function PublicProfilePage() {
         ]);
         if (cancelled) return;
         setProfile(u);
-        setPets(list);
+        setPets(list.items);
       } catch (err) {
         if (cancelled) return;
         setLoadError(
