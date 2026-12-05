@@ -8,6 +8,7 @@ import { Footer, UserAvatar } from "@/components";
 import MessageOwnerButton from "@/components/sections/MessageOwnerButton";
 import PetOwnerActions from "@/components/sections/PetOwnerActions";
 import PetPhotoGallery from "@/components/sections/PetPhotoGallery";
+import ReportListingButton from "@/components/sections/ReportListingButton";
 import {
   SIZE_LABEL,
   SPECIES_EMOJI,
@@ -165,6 +166,9 @@ export default async function PetDetailPage({ params }: PageProps) {
                     ownerFirstName={pet.owner.name.split(" ")[0]}
                   />
                 </div>
+              </div>
+              <div className="flex justify-end">
+                <ReportListingButton petId={pet.id} ownerId={pet.ownerId} />
               </div>
             </div>
           </div>

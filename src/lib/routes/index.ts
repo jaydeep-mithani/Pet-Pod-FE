@@ -20,6 +20,7 @@ export const ROUTES = {
   resetPassword: "/reset-password",
   welcome: "/welcome",
   verifyEmail: "/verify-email",
+  adminReports: "/admin/reports",
 } as const;
 
 export const AUTH_FREE_ROUTES = [
