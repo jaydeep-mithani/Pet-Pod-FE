@@ -92,10 +92,6 @@ export default function SettingsAppearancePage() {
           );
         })}
       </div>
-      <p className="mt-4 text-xs text-gray-500">
-        Tip: the floating paw button in the corner switches themes from any
-        page.
-      </p>
     </SettingsSection>
   );
 }
