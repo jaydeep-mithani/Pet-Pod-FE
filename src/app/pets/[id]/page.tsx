@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-import { Calendar, MapPin } from "lucide-react";
+import { Calendar, MapPin, ShieldCheck } from "lucide-react";
 import { Footer, UserAvatar } from "@/components";
 import MessageOwnerButton from "@/components/sections/MessageOwnerButton";
 import PetOwnerActions from "@/components/sections/PetOwnerActions";
@@ -167,7 +167,14 @@ export default async function PetDetailPage({ params }: PageProps) {
                   />
                 </div>
               </div>
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-4">
+                <Link
+                  href={ROUTES.safety}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 transition-colors hover:text-gray-800"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                  Safety tips
+                </Link>
                 <ReportListingButton petId={pet.id} ownerId={pet.ownerId} />
               </div>
             </div>

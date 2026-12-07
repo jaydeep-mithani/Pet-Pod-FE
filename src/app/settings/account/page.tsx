@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { authService } from "@/lib/services/auth.service";
 import { usersService } from "@/lib/services/users.service";
 import { ApiError } from "@/lib/api/errors";
+import { CONTACT_EMAIL } from "@/constants/legal";
 import { ROUTES } from "@/lib/routes";
 import { useMotionVibe, type MotionVibe } from "@/lib/motion";
 import {
@@ -221,7 +222,7 @@ export default function SettingsAccountPage() {
         )}
         <p className="mt-4 text-xs text-gray-500">
           {user.emailVerified
-            ? "Changing a verified email isn't supported yet — contact us if you need to."
+            ? `Changing a verified email isn't supported yet. Write to ${CONTACT_EMAIL} if you need to.`
             : "You can change this address on the verification screen."}
         </p>
       </SettingsSection>

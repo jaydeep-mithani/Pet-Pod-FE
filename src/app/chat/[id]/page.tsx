@@ -439,6 +439,15 @@ export default function ConversationDetailPage() {
                 Say hi to {otherUser ? firstName(otherUser) : "the owner"} about{" "}
                 {petLabel}.
               </p>
+              <p className="mt-2 text-xs text-gray-500">
+                Never send money for a pet.{" "}
+                <Link
+                  href={ROUTES.safety}
+                  className="font-medium text-pink-600 hover:text-pink-700"
+                >
+                  Safety tips
+                </Link>
+              </p>
             </div>
           )}
 
