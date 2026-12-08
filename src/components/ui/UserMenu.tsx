@@ -3,7 +3,14 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, PawPrint, UserCircle } from "lucide-react";
+import {
+  ChevronDown,
+  LogOut,
+  PawPrint,
+  Settings,
+  ShieldAlert,
+  UserCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -17,8 +24,9 @@ interface UserMenuProps {
 }
 
 const MENU_ITEMS = [
-  { label: "Your profile", href: ROUTES.profile, icon: UserCircle },
+  { label: "Your profile", href: ROUTES.settingsProfile, icon: UserCircle },
   { label: "My listings", href: ROUTES.myListings, icon: PawPrint },
+  { label: "Settings", href: ROUTES.settings, icon: Settings },
 ];
 
 // The dropdown surface auto-flips dark in bold (bg-white is remapped) but its
@@ -116,6 +124,17 @@ const UserMenu: React.FC<UserMenuProps> = ({ variant = "light" }) => {
               <span>{item.label}</span>
             </Link>
           ))}
+          {user.role === "ADMIN" && (
+            <Link
+              href={ROUTES.adminReports}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-pink-50 hover:text-pink-700"
+              role="menuitem"
+            >
+              <ShieldAlert className="h-4 w-4" aria-hidden />
+              <span>Reports</span>
+            </Link>
+          )}
           <div className={cn("my-1 h-px", MENU_DIVIDER[vibe])} aria-hidden />
           <button
             type="button"

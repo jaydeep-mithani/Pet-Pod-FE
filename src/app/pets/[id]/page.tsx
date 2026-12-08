@@ -1,13 +1,13 @@
+import { cache } from "react";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
-export const dynamic = "force-dynamic";
-
-import { Calendar, MapPin } from "lucide-react";
+import { Calendar, MapPin, ShieldCheck } from "lucide-react";
 import { Footer, UserAvatar } from "@/components";
 import MessageOwnerButton from "@/components/sections/MessageOwnerButton";
 import PetOwnerActions from "@/components/sections/PetOwnerActions";
 import PetPhotoGallery from "@/components/sections/PetPhotoGallery";
+import ReportListingButton from "@/components/sections/ReportListingButton";
 import {
   SIZE_LABEL,
   SPECIES_EMOJI,
@@ -17,6 +17,7 @@ import {
 import { petsService } from "@/lib/services";
 import { ROUTES } from "@/lib/routes";
 import { ApiError } from "@/lib/api/errors";
+import { petMetadata } from "@/lib/seo/petMetadata";
 import {
   formatLocation,
   formatPetAge,
@@ -26,17 +27,33 @@ import {
 } from "@/utils";
 import type { PetDetail } from "@/types";
 
-async function loadPet(id: string): Promise<PetDetail | null> {
+export const dynamic = "force-dynamic";
+
+// Cached per request, so the metadata and the page share one API call.
+// Only a missing pet is a 404. If the API is down we fail instead (error.tsx),
+// or search engines would drop listings that still exist.
+const loadPet = cache(async (id: string): Promise<PetDetail | null> => {
   try {
     return await petsService.getById(id);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
-    return null;
+    throw err;
   }
-}
+});
 
 interface PageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata(
+  { params }: PageProps,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  const { id } = await params;
+  // Without a pet, keep the site's own title and image. The page itself shows
+  // the 404 or the error.
+  const pet = await loadPet(id).catch(() => null);
+  return pet ? petMetadata(pet, (await parent).openGraph?.images) : {};
 }
 
 export default async function PetDetailPage({ params }: PageProps) {
@@ -165,6 +182,16 @@ export default async function PetDetailPage({ params }: PageProps) {
                     ownerFirstName={pet.owner.name.split(" ")[0]}
                   />
                 </div>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <Link
+                  href={ROUTES.safety}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 transition-colors hover:text-gray-800"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                  Safety tips
+                </Link>
+                <ReportListingButton petId={pet.id} ownerId={pet.ownerId} />
               </div>
             </div>
           </div>

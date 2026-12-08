@@ -79,12 +79,11 @@ export async function apiJson<T>(
   const data: unknown = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    const message =
-      (data as { message?: unknown })?.message instanceof Array
-        ? ((data as { message: string[] }).message[0] ?? res.statusText)
-        : typeof (data as { message?: unknown })?.message === "string"
-          ? (data as { message: string }).message
-          : res.statusText;
+    const message = Array.isArray((data as { message?: unknown })?.message)
+      ? ((data as { message: string[] }).message[0] ?? res.statusText)
+      : typeof (data as { message?: unknown })?.message === "string"
+        ? (data as { message: string }).message
+        : res.statusText;
     throw new ApiError(res.status, message, data);
   }
 
@@ -97,5 +96,6 @@ export const api = {
     apiJson<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) =>
     apiJson<T>(path, { method: "PATCH", body }),
-  delete: <T>(path: string) => apiJson<T>(path, { method: "DELETE" }),
+  delete: <T>(path: string, body?: unknown) =>
+    apiJson<T>(path, { method: "DELETE", body }),
 };

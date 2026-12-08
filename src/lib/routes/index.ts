@@ -9,12 +9,21 @@ export const ROUTES = {
   profile: "/profile",
   myListings: "/profile/listings",
   publicProfile: (id: string) => `/profile/${id}`,
+  settings: "/settings",
+  settingsProfile: "/settings/profile",
+  settingsAccount: "/settings/account",
+  settingsAppearance: "/settings/appearance",
+  settingsListings: "/settings/listings",
   login: "/login",
   signup: "/signup",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
   welcome: "/welcome",
   verifyEmail: "/verify-email",
+  adminReports: "/admin/reports",
+  terms: "/terms",
+  privacy: "/privacy",
+  safety: "/safety",
 } as const;
 
 export const AUTH_FREE_ROUTES = [

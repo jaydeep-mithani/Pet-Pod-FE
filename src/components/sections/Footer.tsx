@@ -13,7 +13,12 @@ const FOOTER_LINKS = {
   account: [
     { label: "Sign up", href: ROUTES.signup },
     { label: "Log in", href: ROUTES.login },
-    { label: "Your profile", href: ROUTES.profile },
+    { label: "Settings", href: ROUTES.settings },
+  ],
+  trust: [
+    { label: "Safety tips", href: ROUTES.safety },
+    { label: "Terms of Use", href: ROUTES.terms },
+    { label: "Privacy Policy", href: ROUTES.privacy },
   ],
 };
 
@@ -23,7 +28,7 @@ const Footer: React.FC = () => {
   return (
     <footer className="border-t border-gray-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-5">
           <div className="md:col-span-2">
             <Link href={ROUTES.home} className="inline-flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-pink-500 to-purple-600">
@@ -59,6 +64,24 @@ const Footer: React.FC = () => {
             <h4 className="text-sm font-semibold text-gray-900">Account</h4>
             <ul className="mt-4 space-y-2">
               {FOOTER_LINKS.account.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="text-sm text-gray-600 transition-colors hover:text-pink-600"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold text-gray-900">
+              Trust and safety
+            </h4>
+            <ul className="mt-4 space-y-2">
+              {FOOTER_LINKS.trust.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

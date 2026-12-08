@@ -2,6 +2,8 @@ import { api } from "@/lib/api/client";
 import type {
   PetDetail,
   PetListItem,
+  PetPage,
+  PetSize,
   PetSpecies,
   PetStatus,
   Photo,
@@ -9,10 +11,13 @@ import type {
 
 export interface PetListQuery {
   species?: PetSpecies;
+  size?: PetSize;
   status?: PetStatus;
   city?: string;
   ownerId?: string;
   limit?: number;
+  /** `nextCursor` from the previous page, with the same filters. */
+  cursor?: string;
 }
 
 export interface PhotoInput {
@@ -42,19 +47,35 @@ export interface UpdatePetInput extends Partial<CreatePetInput> {
 function buildQuery(query: PetListQuery = {}): string {
   const params = new URLSearchParams();
   if (query.species) params.set("species", query.species);
+  if (query.size) params.set("size", query.size);
   if (query.status) params.set("status", query.status);
   if (query.city) params.set("city", query.city);
   if (query.ownerId) params.set("ownerId", query.ownerId);
   if (query.limit) params.set("limit", String(query.limit));
+  if (query.cursor) params.set("cursor", query.cursor);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
 
-export const petsService = {
-  list: (query: PetListQuery = {}) =>
-    api.get<PetListItem[]>(`/pets${buildQuery(query)}`),
+/**
+ * GET /pets used to return a bare array. Accept that too, so this frontend
+ * can deploy before or after the API in each environment: Vercel prerenders
+ * the home page at build time against whichever API is live. Remove once
+ * every environment's API (including production) returns a page.
+ */
+function toPetPage(res: PetPage | PetListItem[]): PetPage {
+  return Array.isArray(res) ? { items: res, nextCursor: null } : res;
+}
 
-  listFeatured: (limit = 6) => api.get<PetListItem[]>(`/pets?limit=${limit}`),
+export const petsService = {
+  /** One page, newest first. Follow `nextCursor` for more. */
+  list: async (query: PetListQuery = {}): Promise<PetPage> =>
+    toPetPage(
+      await api.get<PetPage | PetListItem[]>(`/pets${buildQuery(query)}`),
+    ),
+
+  listFeatured: async (limit = 6): Promise<PetListItem[]> =>
+    (await petsService.list({ limit })).items,
 
   listMine: () => api.get<PetListItem[]>("/pets/mine"),
 

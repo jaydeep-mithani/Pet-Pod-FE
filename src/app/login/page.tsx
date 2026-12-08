@@ -10,7 +10,9 @@ import { toast } from "sonner";
 import { Button, Input } from "@/components";
 import PasswordInput from "@/components/ui/PasswordInput";
 import GoogleSignInButton from "@/components/ui/GoogleSignInButton";
+import LegalConsent from "@/components/ui/LegalConsent";
 import AuthLayout from "@/components/layouts/AuthLayout";
+import { SUSPENDED_MESSAGE } from "@/constants/legal";
 import { ROUTES, postAuthRedirect } from "@/lib/routes";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { ApiError } from "@/lib/api/errors";
@@ -49,7 +51,7 @@ function LoginPageContent() {
   const { vibe } = useMotionVibe();
 
   const nextPath = params.get("next") ?? ROUTES.home;
-  const oauthError = params.get("error") === "oauth";
+  const oauthError = params.get("error");
   // Capture ?reset=1 synchronously via lazy state init so the banner
   // persists across the URL-cleanup effect below (which would otherwise
   // hide the banner on re-render).
@@ -63,10 +65,12 @@ function LoginPageContent() {
     }
   }, [status, user, router, nextPath]);
 
-  // Surface OAuth failures from the BE redirect (?error=oauth). One-shot —
-  // we don't want the toast to re-fire on every render.
+  // Surface Google sign-in failures from the BE redirect (?error=oauth or
+  // ?error=suspended). One-shot: the toast shouldn't re-fire on re-render.
   useEffect(() => {
-    if (oauthError) {
+    if (oauthError === "suspended") {
+      toast.error(SUSPENDED_MESSAGE);
+    } else if (oauthError === "oauth") {
       toast.error("Couldn’t sign in with Google. Please try again.");
     }
   }, [oauthError]);
@@ -91,12 +95,15 @@ function LoginPageContent() {
       router.replace(postAuthRedirect(loggedIn, nextPath));
     } catch (err) {
       if (err instanceof ApiError) {
-        const code = (err.data as { code?: string } | null)?.code;
-        toast.error(err.message || "Login failed");
+        toast.error(
+          err.code === "ACCOUNT_SUSPENDED"
+            ? SUSPENDED_MESSAGE
+            : err.message || "Login failed",
+        );
         // Only mark the password field invalid for actual bad-password
         // errors. USE_GOOGLE_SIGNIN means the password was never wrong —
         // there isn't one — so the toast already explained the situation.
-        if (err.status === 401 && code !== "USE_GOOGLE_SIGNIN") {
+        if (err.status === 401 && err.code !== "USE_GOOGLE_SIGNIN") {
           form.setError("password", { message: "Incorrect email or password" });
         }
       } else {
@@ -187,6 +194,9 @@ function LoginPageContent() {
         >
           {form.formState.isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
+
+        {/* Continue with Google creates an account for a new email. */}
+        <LegalConsent action="By continuing with Google for the first time" />
       </form>
     </AuthLayout>
   );
