@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: `Terms of Use | ${APP_NAME}`,
   description:
     "The rules for using Pet Pod: no money for pets, honest listings, and who is responsible for what.",
+  alternates: { canonical: ROUTES.terms },
 };
 
 const SECTIONS: InfoSection[] = [

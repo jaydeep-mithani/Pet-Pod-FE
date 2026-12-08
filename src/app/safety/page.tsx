@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: `Safety tips | ${APP_NAME}`,
   description:
     "How to spot a pet scam, meet safely, and hand over or adopt a pet with care.",
+  alternates: { canonical: ROUTES.safety },
 };
 
 const SECTIONS: InfoSection[] = [

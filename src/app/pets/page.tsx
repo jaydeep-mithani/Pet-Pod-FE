@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { FinalCTASection, Footer } from "@/components";
+import { APP_NAME } from "@/constants";
+import { ROUTES } from "@/lib/routes";
 import { petsService } from "@/lib/services";
 import type { PetPage } from "@/types";
 import BrowseHeader from "./BrowseHeader";
@@ -11,6 +14,14 @@ import {
 } from "./filters";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `Pets looking for a home | ${APP_NAME}`,
+  description:
+    "Dogs, cats, rabbits and more, shared by the people who look after them now. Read their stories and message the owner. No money involved.",
+  // Filtered views are the same page to a search engine.
+  alternates: { canonical: ROUTES.pets },
+};
 
 async function loadFirstPage(filters: BrowseFilters): Promise<PetPage | null> {
   try {
