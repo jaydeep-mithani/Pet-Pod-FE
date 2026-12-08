@@ -10,7 +10,9 @@ import { toast } from "sonner";
 import { Button, Input } from "@/components";
 import PasswordInput from "@/components/ui/PasswordInput";
 import GoogleSignInButton from "@/components/ui/GoogleSignInButton";
+import LegalConsent from "@/components/ui/LegalConsent";
 import AuthLayout from "@/components/layouts/AuthLayout";
+import { SUSPENDED_MESSAGE } from "@/constants/legal";
 import { ROUTES, postAuthRedirect } from "@/lib/routes";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { ApiError } from "@/lib/api/errors";
@@ -67,9 +69,7 @@ function LoginPageContent() {
   // ?error=suspended). One-shot: the toast shouldn't re-fire on re-render.
   useEffect(() => {
     if (oauthError === "suspended") {
-      toast.error(
-        "This account has been suspended. Contact Pet Pod if you think this is a mistake.",
-      );
+      toast.error(SUSPENDED_MESSAGE);
     } else if (oauthError === "oauth") {
       toast.error("Couldn’t sign in with Google. Please try again.");
     }
@@ -95,12 +95,15 @@ function LoginPageContent() {
       router.replace(postAuthRedirect(loggedIn, nextPath));
     } catch (err) {
       if (err instanceof ApiError) {
-        const code = (err.data as { code?: string } | null)?.code;
-        toast.error(err.message || "Login failed");
+        toast.error(
+          err.code === "ACCOUNT_SUSPENDED"
+            ? SUSPENDED_MESSAGE
+            : err.message || "Login failed",
+        );
         // Only mark the password field invalid for actual bad-password
         // errors. USE_GOOGLE_SIGNIN means the password was never wrong —
         // there isn't one — so the toast already explained the situation.
-        if (err.status === 401 && code !== "USE_GOOGLE_SIGNIN") {
+        if (err.status === 401 && err.code !== "USE_GOOGLE_SIGNIN") {
           form.setError("password", { message: "Incorrect email or password" });
         }
       } else {
@@ -191,6 +194,9 @@ function LoginPageContent() {
         >
           {form.formState.isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
+
+        {/* Continue with Google creates an account for a new email. */}
+        <LegalConsent action="By continuing with Google for the first time" />
       </form>
     </AuthLayout>
   );

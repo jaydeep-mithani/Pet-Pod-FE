@@ -38,6 +38,9 @@ describe("ChatSafetyMenu", () => {
     expect(
       screen.getByRole("menuitem", { name: "Block Sam" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Safety tips" }),
+    ).toHaveAttribute("href", "/safety");
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();

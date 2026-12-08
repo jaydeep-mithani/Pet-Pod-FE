@@ -11,6 +11,7 @@ import { Button, Input } from "@/components";
 import PasswordInput from "@/components/ui/PasswordInput";
 import PasswordStrength from "@/components/ui/PasswordStrength";
 import GoogleSignInButton from "@/components/ui/GoogleSignInButton";
+import LegalConsent from "@/components/ui/LegalConsent";
 import AuthLayout from "@/components/layouts/AuthLayout";
 import { ROUTES, postAuthRedirect } from "@/lib/routes";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -161,10 +162,7 @@ export default function SignupPage() {
           {form.formState.isSubmitting ? "Creating account…" : "Create account"}
         </Button>
 
-        <p className="text-center text-xs text-gray-500">
-          By creating an account, you agree to be kind to animals and to other
-          people on the platform.
-        </p>
+        <LegalConsent action="By creating an account or signing up with Google" />
       </form>
     </AuthLayout>
   );

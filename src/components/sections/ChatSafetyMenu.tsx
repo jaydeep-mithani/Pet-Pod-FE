@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Ban, Flag, MoreVertical, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { Ban, Flag, MoreVertical, ShieldCheck, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ReportDialog from "@/components/ui/ReportDialog";
@@ -9,6 +10,7 @@ import { useClickOutside } from "@/hooks";
 import { ApiError } from "@/lib/api/errors";
 import { usersService } from "@/lib/services/users.service";
 import { useMotionVibe, type MotionVibe } from "@/lib/motion";
+import { ROUTES } from "@/lib/routes";
 import { cn, firstName } from "@/utils";
 import type { UserMini } from "@/types";
 
@@ -110,6 +112,15 @@ const ChatSafetyMenu: React.FC<ChatSafetyMenuProps> = ({
             MENU_SURFACE[vibe],
           )}
         >
+          <Link
+            href={ROUTES.safety}
+            role="menuitem"
+            className={ITEM}
+            onClick={() => setOpen(false)}
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden />
+            Safety tips
+          </Link>
           <button
             type="button"
             role="menuitem"

@@ -21,6 +21,9 @@ export const ROUTES = {
   welcome: "/welcome",
   verifyEmail: "/verify-email",
   adminReports: "/admin/reports",
+  terms: "/terms",
+  privacy: "/privacy",
+  safety: "/safety",
 } as const;
 
 export const AUTH_FREE_ROUTES = [
