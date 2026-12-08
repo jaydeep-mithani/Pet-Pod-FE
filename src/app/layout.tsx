@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Lora, Space_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { FloatingNavbar, VibeLayer } from "@/components";
+import { IS_PUBLIC_SITE, OPEN_GRAPH_BASE, SITE_URL } from "@/config/site";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/constants";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { ChatProvider } from "@/lib/chat/ChatProvider";
@@ -33,8 +34,14 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: `${APP_NAME} — ${APP_TAGLINE}`,
   description: APP_DESCRIPTION,
+  // No title or description here: each page's own are used instead.
+  openGraph: OPEN_GRAPH_BASE,
+  twitter: { card: "summary_large_image" },
+  // Keep the dev and staging sites out of search engines.
+  ...(IS_PUBLIC_SITE ? {} : { robots: { index: false, follow: false } }),
 };
 
 export default function RootLayout({

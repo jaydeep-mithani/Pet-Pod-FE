@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: `Privacy Policy | ${APP_NAME}`,
   description:
     "What Pet Pod collects, who can see it, which services handle it, how long it is kept and how to have it deleted.",
+  alternates: { canonical: ROUTES.privacy },
 };
 
 // Keep this in step with what the app really does: the API's Prisma schema,
@@ -116,6 +117,12 @@ const SECTIONS: InfoSection[] = [
           <strong>Anyone, even without an account:</strong> your listings, and
           your name, photo, bio, city, region, country and the date you joined.
           Your email address is never shown on your profile or listings.
+        </li>
+        <li>
+          <strong>Search engines and link previews:</strong> listings can appear
+          in search results, and sharing a listing’s link shows its photo and
+          details. We ask search engines not to list profiles or pets that have
+          been adopted.
         </li>
         <li>
           <strong>Signed-in users:</strong> whether you are online.

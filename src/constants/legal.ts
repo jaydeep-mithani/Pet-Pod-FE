@@ -5,7 +5,7 @@ export const OPERATOR_NAME = "Jaydeep Mithani";
 export const CONTACT_EMAIL = "petpodorg@gmail.com";
 
 /** Shown on the Terms and Privacy pages. Change it when their text changes. */
-export const LEGAL_UPDATED = "December 7, 2026";
+export const LEGAL_UPDATED = "December 8, 2026";
 
 export const MINIMUM_AGE = 18;
 
