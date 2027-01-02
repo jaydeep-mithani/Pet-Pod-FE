@@ -37,7 +37,7 @@ const PetCard: React.FC<PetCardProps> = ({ pet, priority, className }) => {
   const [hearts, setHearts] = useState<HoverHeart[]>([]);
 
   const locationLabel = formatLocation(pet);
-  const speciesLabel = pet.breed ?? SPECIES_LABEL[pet.species];
+  const speciesLabel = pet.breed?.trim() || SPECIES_LABEL[pet.species];
   const hasPhotos = pet.photos.length > 0;
   const displayName = petDisplayName(pet);
   const altLabel = `${petShortName(pet)}, a ${speciesLabel} looking for a new home`;
