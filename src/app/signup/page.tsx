@@ -137,8 +137,8 @@ export default function SignupPage() {
         <PasswordInput
           label="Password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
-          hint="Mix letters, numbers, and a symbol for a stronger password."
+          placeholder="At least 10 characters"
+          hint="At least 10 characters, including an uppercase letter, a number, and a special character."
           required
           {...form.register("password")}
           error={form.formState.errors.password?.message}

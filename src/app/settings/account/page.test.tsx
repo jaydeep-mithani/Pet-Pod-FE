@@ -137,7 +137,9 @@ describe("Settings › Account › password", () => {
     expect(screen.getByText("Weak")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Update password" }));
 
-    expect(await screen.findByText(/Too weak/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/at least one uppercase letter/i),
+    ).toBeInTheDocument();
     expect(authService.changePassword).not.toHaveBeenCalled();
   });
 

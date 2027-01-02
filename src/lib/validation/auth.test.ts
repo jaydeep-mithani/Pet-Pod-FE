@@ -46,16 +46,21 @@ describe("signupSchema", () => {
     expect(result.data?.name).toBe("Alex");
   });
 
-  it("rejects weak passwords below Medium", () => {
+  it.each([
+    ["Abcdef1!x", "Password must be at least 10 characters"],
+    ["abcdefgh1!", "Password must include at least one uppercase letter"],
+    ["Abcdefghi!", "Password must include at least one number"],
+    ["Abcdefghi1", "Password must include at least one special character"],
+  ])("rejects %j with a specific message", (password, message) => {
     expect(
       errors(
         signupSchema.safeParse({
           ...valid,
-          password: "abcdefgh1",
-          confirmPassword: "abcdefgh1",
+          password,
+          confirmPassword: password,
         }),
       ).password,
-    ).toMatch(/Too weak/);
+    ).toBe(message);
   });
 
   it("flags a mismatched confirmation on the confirm field", () => {
@@ -68,7 +73,7 @@ describe("signupSchema", () => {
 });
 
 describe("resetPasswordSchema", () => {
-  it("requires at least 10 characters (stricter than signup)", () => {
+  it("requires at least 10 characters", () => {
     expect(
       errors(
         resetPasswordSchema.safeParse({
@@ -112,10 +117,10 @@ describe("makeChangePasswordSchema", () => {
     expect(
       errors(
         schema.safeParse({
-          newPassword: "aaaaaaaaaa",
-          confirmPassword: "aaaaaaaaaa",
+          newPassword: "Abcdefghij",
+          confirmPassword: "Abcdefghij",
         }),
       ).newPassword,
-    ).toMatch(/Too weak/);
+    ).toBe("Password must include at least one special character");
   });
 });
