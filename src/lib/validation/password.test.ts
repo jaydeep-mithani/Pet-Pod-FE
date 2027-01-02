@@ -1,5 +1,5 @@
 import {
-  MIN_PASSWORD_STRENGTH,
+  checkPasswordRules,
   isPasswordStrongEnough,
   scorePasswordStrength,
 } from "./password";
@@ -10,9 +10,9 @@ describe("scorePasswordStrength", () => {
   it.each([
     ["", 0],
     ["abc", 1],
-    ["abcdefgh", 1],
-    ["abcdefgh1", 2],
-    ["Abcdefgh1", 3],
+    ["abcdefghij", 1],
+    ["abcdefghij1", 2],
+    ["Abcdefghi1", 3],
     ["Abcdefgh1!", 4],
     ["Abcdefgh1!xy", 5],
   ])("scores %j as %i", (password, expected) => {
@@ -20,10 +20,37 @@ describe("scorePasswordStrength", () => {
   });
 });
 
+describe("checkPasswordRules", () => {
+  it("evaluates each requirement independently", () => {
+    expect(checkPasswordRules("Abcdefgh1!")).toEqual([
+      { id: "length", label: "At least 10 characters", met: true },
+      { id: "uppercase", label: "One uppercase letter (A-Z)", met: true },
+      { id: "number", label: "One number (0-9)", met: true },
+      { id: "special", label: "One special character (!@#$...)", met: true },
+    ]);
+    expect(
+      checkPasswordRules("abcdefghi").every((rule) => rule.met === false),
+    ).toBe(true);
+  });
+});
+
 describe("isPasswordStrongEnough", () => {
-  it("requires Medium (3)", () => {
-    expect(MIN_PASSWORD_STRENGTH).toBe(3);
-    expect(isPasswordStrongEnough("abcdefgh1")).toBe(false);
-    expect(isPasswordStrongEnough("Abcdefgh1")).toBe(true);
+  it("accepts passwords meeting all requirements", () => {
+    expect(isPasswordStrongEnough("Abcdefgh1!")).toBe(true);
+    expect(isPasswordStrongEnough("Correct-Horse-42!")).toBe(true);
+  });
+
+  it.each([
+    ["shorter than 10 characters", "Abcdef1!x"],
+    ["missing uppercase letter", "abcdefgh1!"],
+    ["missing number", "Abcdefghi!"],
+    ["missing special character", "Abcdefghi1"],
+  ])("rejects passwords %s", (_label, password) => {
+    expect(isPasswordStrongEnough(password)).toBe(false);
+  });
+
+  it("supports a custom minimum length", () => {
+    expect(isPasswordStrongEnough("Abcdef1!", 8)).toBe(true);
+    expect(isPasswordStrongEnough("Abcdef1!", 10)).toBe(false);
   });
 });
