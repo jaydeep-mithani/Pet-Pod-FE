@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -84,11 +90,51 @@ export default function ConversationDetailPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [viewportStyle, setViewportStyle] = useState<CSSProperties | undefined>(
+    undefined,
+  );
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingEmitRef = useRef(0);
   const isTypingRef = useRef(false);
+
+  // Track visualViewport so the chat shell shrinks above the mobile keyboard
+  // on iOS Safari / Android Chrome instead of hiding the composer underneath.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const updateViewport = () => {
+      const isNarrow = window.innerWidth < 1024;
+      const isKeyboardOpen = vv.height < window.innerHeight - 100;
+      if (isNarrow || isKeyboardOpen) {
+        setViewportStyle({
+          height: `${vv.height}px`,
+          ...(vv.offsetTop > 0
+            ? { transform: `translateY(${vv.offsetTop}px)` }
+            : {}),
+        });
+      } else {
+        setViewportStyle(undefined);
+      }
+    };
+    updateViewport();
+    vv.addEventListener("resize", updateViewport);
+    vv.addEventListener("scroll", updateViewport);
+    return () => {
+      vv.removeEventListener("resize", updateViewport);
+      vv.removeEventListener("scroll", updateViewport);
+    };
+  }, []);
+
+  // Auto-grow composer textarea up to max-h-32 (128px).
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [draft]);
 
   const otherUser =
     conv && user
@@ -298,7 +344,7 @@ export default function ConversationDetailPage() {
 
   if (loadError) {
     return (
-      <main className="flex min-h-[100svh] flex-col items-center justify-center bg-white pt-28">
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-white pt-28">
         <p className="text-sm text-gray-700">{loadError}</p>
         <Link
           href={ROUTES.chat}
@@ -312,7 +358,7 @@ export default function ConversationDetailPage() {
 
   if (status !== "authed" || !conv || !user) {
     return (
-      <main className="flex min-h-[100svh] flex-col items-center justify-center bg-white pt-28">
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-white pt-28">
         <p className="text-sm text-gray-500">Loading…</p>
       </main>
     );
@@ -325,7 +371,10 @@ export default function ConversationDetailPage() {
     !!otherUser && (typingByConv[conversationId]?.has(otherUser.id) ?? false);
 
   return (
-    <main className="flex h-[100svh] flex-col bg-white pt-20">
+    <main
+      style={viewportStyle}
+      className="flex h-[100dvh] flex-col bg-white pt-20"
+    >
       <header className="shrink-0 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
@@ -333,7 +382,7 @@ export default function ConversationDetailPage() {
             onClick={() => router.push(ROUTES.chat)}
             aria-label="Back to messages"
             className={cn(
-              "inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors",
+              "inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-full text-gray-600 transition-colors",
               NEUTRAL_HOVER[vibe],
             )}
           >
@@ -572,12 +621,19 @@ export default function ConversationDetailPage() {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="shrink-0 border-t border-gray-200 bg-white"
+          className="shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]"
         >
           <div className="mx-auto flex max-w-3xl items-end gap-2 px-4 py-3 sm:px-6">
             <textarea
+              ref={textareaRef}
               value={draft}
               onChange={handleDraftChange}
+              onFocus={() => {
+                bottomRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "end",
+                });
+              }}
               onBlur={sendTypingStop}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -590,7 +646,7 @@ export default function ConversationDetailPage() {
               maxLength={2000}
               disabled={sending}
               className={cn(
-                "flex-1 resize-none rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none",
+                "min-w-0 flex-1 max-h-32 overflow-y-auto resize-none rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none",
                 FIELD_CHROME[vibe].focus,
                 FIELD_CHROME[vibe].hover,
               )}
@@ -602,6 +658,7 @@ export default function ConversationDetailPage() {
               disabled={sending || draft.trim().length === 0}
               icon={<Send className="h-4 w-4" />}
               iconPosition="right"
+              className="shrink-0 touch-manipulation"
             >
               Send
             </Button>

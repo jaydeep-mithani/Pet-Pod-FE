@@ -13,7 +13,7 @@ const NAV_ITEMS = [
   { label: "Profile", href: ROUTES.settingsProfile, icon: UserCircle },
   { label: "Account", href: ROUTES.settingsAccount, icon: KeyRound },
   { label: "Appearance", href: ROUTES.settingsAppearance, icon: Palette },
-  { label: "Listings", href: ROUTES.settingsListings, icon: PawPrint },
+  { label: "Listings", href: ROUTES.myListings, icon: PawPrint },
 ] as const;
 
 // Active/idle nav chrome per vibe — brand tint when active, quiet neutral
