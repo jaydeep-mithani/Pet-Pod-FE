@@ -105,6 +105,20 @@ const ACCEPT = {
 
 const keyFor = (photo: PhotoEntry) => photo.id ?? photo.publicId ?? photo.url;
 
+const describeRejection = (rejection: FileRejection, max: number): string => {
+  const code = rejection.errors[0]?.code;
+  switch (code) {
+    case "file-too-large":
+      return "Photo is over 5 MB — choose a smaller image or resize it first.";
+    case "file-invalid-type":
+      return "Unsupported format — please upload a JPG, PNG, WebP, HEIC, or AVIF photo.";
+    case "too-many-files":
+      return `Too many photos — you can add up to ${max} per listing.`;
+    default:
+      return `${rejection.errors[0]?.message ?? "Couldn't add this file."} Please try another photo.`;
+  }
+};
+
 interface SortableTileProps {
   photo: PhotoEntry;
   reorderable: boolean;
@@ -157,7 +171,10 @@ const SortableTile: React.FC<SortableTileProps> = ({
         draggable={false}
       />
       {reorderable && (
-        <span className="pointer-events-none absolute left-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-gray-600 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-gray-600 opacity-90 shadow-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+        >
           <GripVertical className="h-3.5 w-3.5" aria-hidden />
         </span>
       )}
@@ -170,7 +187,7 @@ const SortableTile: React.FC<SortableTileProps> = ({
         onPointerDown={(e) => e.stopPropagation()}
         disabled={removing}
         aria-label="Remove photo"
-        className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-gray-700 shadow-sm opacity-0 transition-opacity hover:text-red-600 group-hover:opacity-100 disabled:opacity-60"
+        className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-gray-700 opacity-100 shadow-sm transition-opacity hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 disabled:opacity-60"
       >
         {removing ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -245,12 +262,20 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         onChange((curr) => [...curr, finalEntry]);
         removePending(entry.localId);
       } catch (err) {
-        const message =
+        const rawMessage =
           err instanceof ApiError
             ? err.message
             : err instanceof Error
               ? err.message
               : "Upload failed";
+        const hasNextStep =
+          /try again|retry|check|connection|smaller|format|sign in|log in/i.test(
+            rawMessage,
+          );
+        const normalized = rawMessage.trim().replace(/\.?$/, ".");
+        const message = hasNextStep
+          ? rawMessage
+          : `${normalized} Check your connection and try again.`;
         setPendingProgress(entry.localId, { error: message, progress: 0 });
         toast.error(`Couldn't upload ${entry.file.name}: ${message}`);
       }
@@ -258,15 +283,24 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
     [onAdd, onChange, removePending, setPendingProgress],
   );
 
+  const retryPending = useCallback(
+    (entry: PendingUpload) => {
+      setPendingProgress(entry.localId, { error: undefined, progress: 0 });
+      void uploadOne({ ...entry, error: undefined, progress: 0 });
+    },
+    [setPendingProgress, uploadOne],
+  );
+
   const onDrop = useCallback(
     (acceptedFiles: File[], rejections: FileRejection[]) => {
       rejections.forEach((r) => {
-        const reason = r.errors[0]?.message ?? "rejected";
-        toast.error(`${r.file.name}: ${reason}`);
+        toast.error(`${r.file.name}: ${describeRejection(r, max)}`);
       });
       const accepted = acceptedFiles.slice(0, slotsLeft);
       if (accepted.length < acceptedFiles.length) {
-        toast.error(`Max ${max} photos — extras ignored.`);
+        toast.error(
+          `Too many photos — you can add up to ${max} per listing. Extra files were skipped.`,
+        );
       }
       const newPending: PendingUpload[] = accepted.map((file) => ({
         localId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -420,19 +454,37 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover opacity-70"
               />
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 text-white">
+              <div
+                className={cn(
+                  "absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-1.5 text-white",
+                  p.error ? "bg-black/60" : "bg-black/30",
+                )}
+              >
                 {p.error ? (
                   <>
-                    <span className="px-2 text-center text-[10px] uppercase tracking-wider">
+                    <span
+                      role="alert"
+                      title={p.error}
+                      className="line-clamp-3 px-1 text-center text-[11px] leading-tight"
+                    >
                       {p.error}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => removePending(p.localId)}
-                      className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-gray-800"
-                    >
-                      Remove
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => retryPending(p)}
+                        className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium text-gray-900 hover:bg-white"
+                      >
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removePending(p.localId)}
+                        className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-gray-800 hover:text-red-600"
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <>

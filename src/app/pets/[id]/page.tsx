@@ -19,13 +19,39 @@ import { ROUTES } from "@/lib/routes";
 import { ApiError } from "@/lib/api/errors";
 import { petMetadata } from "@/lib/seo/petMetadata";
 import {
+  cn,
   formatLocation,
   formatPetAge,
   formatRelativeTime,
   petDisplayName,
   petShortName,
 } from "@/utils";
-import type { PetDetail } from "@/types";
+import type { PetDetail, PetStatus } from "@/types";
+
+const STATUS_BANNER: Partial<
+  Record<PetStatus, { message: string; className: string }>
+> = {
+  PENDING: {
+    message:
+      "Adoption pending — someone is currently talking with the owner about this pet.",
+    className: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
+  },
+  ADOPTED: {
+    message: "Already adopted — this pet has found a new home.",
+    className: "bg-gray-100 text-gray-800 ring-1 ring-gray-200",
+  },
+  REMOVED: {
+    message: "Listing removed — this pet is no longer available.",
+    className: "bg-gray-100 text-gray-700 ring-1 ring-gray-200",
+  },
+};
+
+const STATUS_BADGE_CLASS: Record<PetStatus, string> = {
+  AVAILABLE: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  PENDING: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+  ADOPTED: "bg-gray-200/80 text-gray-700 ring-1 ring-gray-300",
+  REMOVED: "bg-gray-200/80 text-gray-600 ring-1 ring-gray-300",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -65,9 +91,15 @@ export default async function PetDetailPage({ params }: PageProps) {
   const hasPhotos = pet.photos.length > 0;
   const displayName = petDisplayName(pet);
   const shortName = petShortName(pet);
+  const ownerFirstName = pet.owner.name.split(" ")[0];
+  const statusBanner = STATUS_BANNER[pet.status];
+  const isUnavailable = pet.status === "ADOPTED" || pet.status === "REMOVED";
+  const showMobileCta = pet.status === "AVAILABLE" || pet.status === "PENDING";
 
   return (
-    <main className="min-h-screen bg-white">
+    <main
+      className={cn("min-h-screen bg-white", showMobileCta && "pb-24 lg:pb-0")}
+    >
       <section className="bg-gradient-to-b from-rose-50/60 to-white pb-12 pt-28 sm:pt-32">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4">
@@ -83,9 +115,18 @@ export default async function PetDetailPage({ params }: PageProps) {
           <div className="mt-6 grid items-start gap-10 lg:grid-cols-[1.1fr_1fr]">
             <div className="lg:sticky lg:top-28 lg:self-start">
               {hasPhotos ? (
-                <PetPhotoGallery photos={pet.photos} alt={shortName} />
+                <PetPhotoGallery
+                  photos={pet.photos}
+                  alt={shortName}
+                  dimmed={isUnavailable}
+                />
               ) : (
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-gray-100 shadow-lg ring-1 ring-gray-200/70">
+                <div
+                  className={cn(
+                    "relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-gray-100 shadow-lg ring-1 ring-gray-200/70",
+                    isUnavailable && "opacity-90",
+                  )}
+                >
                   <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-rose-50 via-amber-50 to-rose-100 text-gray-500">
                     <span className="text-6xl" aria-hidden>
                       {SPECIES_EMOJI[pet.species]}
@@ -106,6 +147,17 @@ export default async function PetDetailPage({ params }: PageProps) {
                   {pet.breed && <span className="text-pink-400">•</span>}
                   {pet.breed && <span>{pet.breed}</span>}
                 </div>
+                {statusBanner && (
+                  <p
+                    role="status"
+                    className={cn(
+                      "mt-4 rounded-xl px-4 py-3 text-sm font-medium",
+                      statusBanner.className,
+                    )}
+                  >
+                    {statusBanner.message}
+                  </p>
+                )}
                 <h1 className="mt-4 text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
                   {displayName}
                 </h1>
@@ -117,7 +169,11 @@ export default async function PetDetailPage({ params }: PageProps) {
               <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-gray-50 p-5 text-sm sm:grid-cols-3">
                 <Stat label="Age" value={formatPetAge(pet.ageMonths)} />
                 <Stat label="Size" value={SIZE_LABEL[pet.size]} />
-                <Stat label="Status" value={STATUS_LABEL[pet.status]} />
+                <Stat
+                  label="Status"
+                  value={STATUS_LABEL[pet.status]}
+                  badgeClassName={STATUS_BADGE_CLASS[pet.status]}
+                />
                 <Stat
                   label="Location"
                   value={location || pet.country}
@@ -179,7 +235,7 @@ export default async function PetDetailPage({ params }: PageProps) {
                   <MessageOwnerButton
                     petId={pet.id}
                     ownerId={pet.ownerId}
-                    ownerFirstName={pet.owner.name.split(" ")[0]}
+                    ownerFirstName={ownerFirstName}
                   />
                 </div>
               </div>
@@ -199,6 +255,16 @@ export default async function PetDetailPage({ params }: PageProps) {
       </section>
 
       <Footer />
+
+      {showMobileCta && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur empty:hidden lg:hidden">
+          <MessageOwnerButton
+            petId={pet.id}
+            ownerId={pet.ownerId}
+            ownerFirstName={ownerFirstName}
+          />
+        </div>
+      )}
     </main>
   );
 }
@@ -207,16 +273,28 @@ interface StatProps {
   label: string;
   value: string;
   icon?: React.ReactNode;
+  badgeClassName?: string;
 }
 
-const Stat: React.FC<StatProps> = ({ label, value, icon }) => (
+const Stat: React.FC<StatProps> = ({ label, value, icon, badgeClassName }) => (
   <div>
     <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">
       {label}
     </dt>
     <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-gray-900">
       {icon}
-      <span>{value}</span>
+      {badgeClassName ? (
+        <span
+          className={cn(
+            "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            badgeClassName,
+          )}
+        >
+          {value}
+        </span>
+      ) : (
+        <span>{value}</span>
+      )}
     </dd>
   </div>
 );
